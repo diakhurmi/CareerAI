@@ -1,0 +1,44 @@
+SOFTWARE ENGINEER - JOB DESCRIPTION
+
+Company: Example Technology Company
+
+Role:
+Software Engineer
+
+Responsibilities:
+- Develop and maintain web applications.
+- Write clean and efficient code.
+- Design and implement software solutions.
+- Work with cross-functional teams.
+- Debug and test applications.
+- Participate in code reviews.
+
+Required Technical Skills:
+- Python
+- Java
+- JavaScript
+- HTML
+- CSS
+- SQL
+- Data Structures and Algorithms
+- Object-Oriented Programming
+- Git
+- REST APIs
+
+Preferred Skills:
+- React
+- Node.js
+- Docker
+- AWS
+- System Design
+- Machine Learning
+
+Soft Skills:
+- Communication
+- Problem Solving
+- Teamwork
+- Time Management
+
+Education:
+Bachelor's degree in Computer Science, Information Technology,
+or a related field.
