@@ -1,125 +1,144 @@
+
 import os
+import streamlit as st
 from dotenv import load_dotenv
 from pypdf import PdfReader
 from langchain_google_genai import ChatGoogleGenerativeAI
 
-
-# -----------------------------------
-# 1. Load API key
-# -----------------------------------
-
 load_dotenv()
 
+st.set_page_config(
+    page_title="CareerAI - Resume Analyzer",
+    page_icon="📄",
+    layout="wide"
+)
 
-# -----------------------------------
-# 2. Connect to Gemini
-# -----------------------------------
-
-llm = ChatGoogleGenerativeAI(
-    model="gemini-3.6-flash",
-    temperature=0.2
+st.title("CareerAI")
+st.subheader("AI-Powered Resume Analyzer")
+st.write(
+    "Upload your resume and get an AI-powered analysis "
+    "with suggestions to improve your career profile."
 )
 
 
-# -----------------------------------
-# 3. Read Resume PDF
-# -----------------------------------
+def extract_resume_text(pdf_file):
+    reader = PdfReader(pdf_file)
+    resume_text = ""
 
-pdf_path = "data/documents/resume.pdf"
+    for page in reader.pages:
+        page_text = page.extract_text()
+        if page_text:
+            resume_text += page_text + "\n"
 
-reader = PdfReader(pdf_path)
-
-resume_text = ""
-
-for page in reader.pages:
-    text = page.extract_text()
-
-    if text:
-        resume_text += text + "\n"
+    return resume_text
 
 
-# -----------------------------------
-# 4. Create Resume Analysis Prompt
-# -----------------------------------
+def analyze_resume(resume_text):
+    api_key = os.getenv("GOOGLE_API_KEY")
 
-prompt = f"""
+    if not api_key:
+        try:
+            api_key = st.secrets["GOOGLE_API_KEY"]
+        except Exception:
+            api_key = None
+
+    if not api_key:
+        st.error("Google API key is not configured.")
+        return None
+
+    llm = ChatGoogleGenerativeAI(
+        model="gemini-3.6-flash",
+        temperature=0.2,
+        google_api_key=api_key
+    )
+
+    prompt = f"""
 You are CareerAI, an expert AI Resume and Career Advisor.
 
-Your task is to analyze the candidate's resume professionally.
+Analyze the following resume professionally.
 
 RESUME:
 {resume_text}
 
-Analyze the resume and provide the following sections:
+Provide the following sections:
 
 1. RESUME SCORE
 Give an overall score from 0 to 100.
 
 2. CANDIDATE PROFILE
-Write a concise 3-4 sentence summary of the candidate based only on the resume.
+Write a concise 3-4 sentence summary.
 
 3. KEY SKILLS
-List the technical and soft skills explicitly found in the resume.
+List technical and soft skills found in the resume.
 
 4. STRENGTHS
-Identify 5 specific strengths of the resume.
+Identify 5 specific strengths.
 
 5. WEAKNESSES
-Identify 5 specific weaknesses or areas that need improvement.
+Identify 5 areas that need improvement.
 
 6. MISSING SKILLS
-Identify important skills that are not present or are not sufficiently demonstrated in the resume.
+Identify important skills that are missing or not demonstrated.
 
 7. RESUME IMPROVEMENT SUGGESTIONS
-Give 5 actionable suggestions to improve the resume.
+Give 5 actionable suggestions.
 
 8. INTERVIEW PREPARATION
-Suggest important technical and behavioral topics the candidate should prepare for.
+Suggest technical and behavioral topics to prepare for.
 
 IMPORTANT RULES:
 - Base your analysis only on the resume.
-- Do not invent qualifications, experience, projects, or skills.
-- Clearly distinguish between skills that are present and skills that are missing.
+- Do not invent qualifications or experience.
+- Clearly distinguish present and missing skills.
 - Be specific and practical.
-- Format the response using clear headings and bullet points.
+- Use clear headings and bullet points.
 """
 
+    response = llm.invoke(prompt)
+    result = response.content
 
-# -----------------------------------
-# 5. Send Resume to Gemini
-# -----------------------------------
+    if isinstance(result, list):
+        result = "\n".join(
+            item.get("text", str(item))
+            if isinstance(item, dict)
+            else str(item)
+            for item in result
+        )
 
-response = llm.invoke(prompt)
-
-
-# -----------------------------------
-# 6. Get AI Response
-# -----------------------------------
-
-result = response.content
-
-
-# -----------------------------------
-# 7. Handle Different Response Formats
-# -----------------------------------
-
-if isinstance(result, list):
-    result = "\n".join(
-        item.get("text", str(item))
-        if isinstance(item, dict)
-        else str(item)
-        for item in result
-    )
+    return result
 
 
-# -----------------------------------
-# 8. Display Result
-# -----------------------------------
+uploaded_file = st.file_uploader(
+    "Upload your resume (PDF)",
+    type=["pdf"]
+)
 
-print("\n==============================")
-print("       CAREER AI ANALYSIS")
-print("==============================\n")
+if uploaded_file is not None:
+    st.success("Resume uploaded successfully!")
 
-print(result)
+    if st.button("Analyze Resume"):
+        try:
+            with st.spinner("Analyzing your resume..."):
+                resume_text = extract_resume_text(uploaded_file)
 
-print("\n==============================")
+                if not resume_text.strip():
+                    st.error("Could not extract text from this PDF.")
+                else:
+                    result = analyze_resume(resume_text)
+
+                    if result:
+                        st.success("Analysis completed!")
+                        st.markdown(result)
+
+                        st.download_button(
+                            label="Download Analysis",
+                            data=result,
+                            file_name="CareerAI_Analysis.txt",
+                            mime="text/plain"
+                        )
+
+        except Exception as e:
+            st.error(f"An error occurred: {e}")
+
+st.divider()
+st.caption("CareerAI - AI-Powered Resume Analysis")
